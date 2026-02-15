@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+      - name: Run tests
+        run: pytest test_ragprobe.py -v
+      - name: Smoke test CLI
+        run: |
+          python ragprobe.py init -o ci-test.yaml
+          python ragprobe.py bench -c ci-test.yaml --json-output
+          python ragprobe.py bench -c ci-test.yaml --save-baseline ci-baseline.json
+          python ragprobe.py gate -c ci-test.yaml -b ci-baseline.json
